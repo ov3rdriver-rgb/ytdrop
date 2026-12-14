@@ -1,0 +1,4 @@
+* text=auto
+*.amxd binary
+*.exe binary
+*.maxpat text eol=lf

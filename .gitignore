@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.ytdrop.json
+*.asd
+*.bak
+# Gumroad listing text, not part of the product
+GUMROAD.md
