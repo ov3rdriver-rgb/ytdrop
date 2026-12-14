@@ -1,6 +1,6 @@
 {
   "name": "ytdrop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "YTDrop: a Max for Live device that downloads the audio from a link, finds tempo, time signature and key, and drags the file into Ableton Live.",
   "main": "ytdrop.js",
   "author": "",

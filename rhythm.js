@@ -381,17 +381,8 @@ function estimateMeter(feat, beats, s) {
     : { duple: '4/4', triple: '3/4', five: B === 5 ? '5/8' : '5/4', seven: B === 7 ? '7/8' : '7/4', nine: '9/8', eleven: '11/8' };
   // asymmetric eighth-note meters felt in threes: musicians count the quarter note, 1.5x the tracked beat
   const quarterFactor = (s === 3 && ['five', 'seven', 'eleven'].includes(best.k) && B !== 15 && B !== 21) ? 1.5 : 1;
-  // downbeat: the phase within the bar where accents and harmonic changes are strongest
-  const mAll = mean(aAll) || 1, mLow = mean(aLow) || 1, mNov = mean(nov) || 1;
-  let downbeat = 0, bestPhase = -Infinity;
-  for (let p = 0; p < B; p++) {
-    let sum = 0, cnt = 0;
-    for (let j = p; j < n; j += B) { sum += aAll[j] / mAll + aLow[j] / mLow + nov[j] / mNov; cnt++; }
-    if (cnt && sum / cnt > bestPhase) { bestPhase = sum / cnt; downbeat = p; }
-  }
   return {
-    label: LABEL[best.k], family: best.k, tatumsPerBar: B, gridPerBeat: s, confidence, runnerUp: second.k, quarterFactor, downbeat,
-    grid: grid.map((f) => Math.round((f * HOP + N / 2) / SR * 1000) / 1000),
+    label: LABEL[best.k], family: best.k, tatumsPerBar: B, gridPerBeat: s, confidence, runnerUp: second.k, quarterFactor,
     scores: Object.fromEntries(Object.entries(famScore).map(([k, v]) => [k, Math.round(v * 1000) / 1000])),
   };
 }
@@ -439,11 +430,6 @@ function analyzeRhythm(audio44, bpm0) {
     meter.quarterFactor = 2;
   }
   const r1 = (v) => Math.round(v * 10) / 10;
-  if (meter) {
-    // tracked beat = quarter (straight), half note (slow odd meter relabel) or dotted quarter (triplet grid)
-    const quartersPerBeat = meter.gridPerBeat === 3 ? 1.5 : (meter.quarterFactor === 2 ? 2 : 1);
-    meter.quarterPerTatum = quartersPerBeat / meter.gridPerBeat;
-  }
   return {
     tempo: { kind: tempo.kind, median: r1(tempo.median), lo: r1(tempo.lo), hi: r1(tempo.hi), spread: Math.round(tempo.spread * 1000) / 1000, clarity: Math.round(tempo.clarity * 100) / 100 },
     meter: meter ? Object.assign(meter, { confidence: Math.round(meter.confidence * 100) / 100 }) : null,

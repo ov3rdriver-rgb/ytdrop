@@ -26,12 +26,11 @@
 //   info <text>       tempo / meter / key line, e.g. "128 BPM · 4/4 · A min 8A (rel. C maj)"
 //   progress <0-100>  download progress
 //   seturl <text>     fills the URL box after a paste
-//   lom ...           beat grid for lom.js (begin / grid / end / fail)
 //   ready             bang once the script is up
 //   hint <text>       help text for the large box (differs per platform)
 //   done              bang when a download finished OK
 //
-// Extra messages in: warpdata <clip id> <file> (from lom.js), analyze 0/1 (key+tempo detection, default on), tag 0/1 (rename file
+// Extra messages in: trim 0/1 (remove silence at the start, default on), analyze 0/1 (key+tempo detection, default on), tag 0/1 (rename file
 // with " - 128bpm Am", default on).
 
 const maxApi = require('max-api');
@@ -60,6 +59,8 @@ const state = {
   analyze: true,   // detect key + tempo after each download
   tag: true,       // append " - 128bpm Am" to the file name
   analyzer: null,
+  trim: true,      // remove the silence at the start of each download
+  cancelled: false,
 };
 
 // ---------- helpers ----------
@@ -309,6 +310,11 @@ function grab() {
 
   const dir = downloadFolder();
   const fmt = FORMATS.includes(state.format) ? state.format : 'wav';
+  const section = parseSection(state.section);
+  // a clip range with its own start time is taken literally: the user chose that start
+  const trim = state.trim && !!tools.ffmpeg && (!section || section.startsWith('*0-'));
+  const dlFmt = trim ? 'wav' : fmt; // trim.js makes the final format from a lossless file
+  state.cancelled = false;
   const args = [
     url,
     '--no-playlist',
@@ -317,11 +323,11 @@ function grab() {
     '--progress',
     '--progress-template', 'download:[dl] %(progress._percent_str)s %(progress._speed_str)s',
     '-f', 'bestaudio/best',
-    '-x', '--audio-format', fmt, '--audio-quality', '0',
+    '-x', '--audio-format', dlFmt, '--audio-quality', '0',
     '--force-overwrites',
     '--no-mtime',
     '--windows-filenames',
-    '-o', path.join(dir, '%(title).120B [%(id)s].%(ext)s'),
+    '-o', path.join(dir, '%(title).120B [%(id)s]' + (trim ? TRIM_TMP : '') + '.%(ext)s'),
     '--print', 'after_move:filepath',
     '--no-simulate',
   ];
@@ -332,7 +338,6 @@ function grab() {
     if (tools.deno) args.push('--js-runtimes', 'deno:' + tools.deno);
     else args.push('--js-runtimes', 'node:' + process.execPath);
   }
-  const section = parseSection(state.section);
   if (section) args.push('--download-sections', section, '--force-keyframes-at-cuts');
 
   hideChip();
@@ -408,7 +413,7 @@ function grab() {
   const newestOutput = () => {
     try {
       const files = fs.readdirSync(dir)
-        .filter((f) => f.toLowerCase().endsWith('.' + fmt))
+        .filter((f) => f.toLowerCase().endsWith((trim ? TRIM_TMP : '') + '.' + dlFmt))
         .map((f) => ({ f: path.join(dir, f), t: fs.statSync(path.join(dir, f)).mtimeMs }))
         .filter((x) => x.t >= startedAt - 5000)
         .sort((a, b) => b.t - a.t);
@@ -438,10 +443,11 @@ function grab() {
       }
     }
     if (code === 0 && filepath) {
-      maxApi.outlet('name', path.basename(filepath));
       maxApi.outlet('progress', 100);
-      analyzeAndFinish(filepath, tools, startedAt);
-    } else if (code === null) {
+      const next = (file) => { maxApi.outlet('name', path.basename(file)); analyzeAndFinish(file, tools, startedAt); };
+      if (trim) trimStart(filepath, fmt, tools, next);
+      else next(filepath);
+    } else if (code === null || state.cancelled) {
       say('cancelled', 0);
       maxApi.outlet('name', 'cancelled');
     } else {
@@ -449,6 +455,47 @@ function grab() {
       maxApi.outlet('name', 'failed');
     }
   });
+}
+
+// ---------- silence at the start ----------
+
+const TRIM_TMP = '.ytdrop-tmp';
+
+// Makes the final file from the temporary WAV, without the silence at its start. If that fails,
+// the untrimmed WAV is kept, so a download is never lost.
+function trimStart(tmp, fmt, tools, next) {
+  const base = tmp.slice(0, -path.extname(tmp).length).replace(TRIM_TMP, '');
+  const out = base + '.' + fmt;
+  status('removing silence at the start ...');
+  const proc = spawn(process.execPath, [path.join(HERE, 'trim.js'), tmp, out, tools.ffmpeg], { windowsHide: true, detached: !IS_WIN });
+  state.proc = proc;
+  let text = '', ended = false;
+  proc.stdout.on('data', (d) => { text += d; });
+  proc.stderr.on('data', (d) => { text += d; });
+  const end = (why) => {
+    if (ended) return;
+    ended = true;
+    state.proc = null;
+    const drop = (f) => { try { fs.unlinkSync(f); } catch (e) { /* not there */ } };
+    if (state.cancelled) {
+      drop(tmp); drop(out);
+      maxApi.outlet('progress', 0); maxApi.outlet('name', 'cancelled'); status('cancelled');
+      return;
+    }
+    let r = null;
+    try { r = JSON.parse(text.trim().split(/\r?\n/).pop()); } catch (e) { /* handled below */ }
+    if (r && !r.error && fs.existsSync(out)) {
+      drop(tmp);
+      post('silence removed at the start:', r.trimmedMs + ' ms');
+      next(out);
+      return;
+    }
+    post('trim failed, keeping the untrimmed WAV:', (r && r.error) || why || text.trim());
+    const wav = base + '.wav';
+    try { if (out !== wav) drop(out); fs.renameSync(tmp, wav); next(wav); } catch (e) { status('failed: ' + e.message); maxApi.outlet('name', 'failed'); }
+  };
+  proc.on('error', (e) => end(e.message));
+  proc.on('close', () => end());
 }
 
 // ---------- key + tempo ----------
@@ -505,7 +552,7 @@ function finish(filepath, startedAt, note) {
 }
 
 // Runs analyze.js on a file in a child process (Max's own node.exe, so the device stays responsive).
-// cb(err, result): result is the JSON analyze.js printed; result.sidecar is the path of the beat-grid file.
+// cb(err, result): result is the JSON analyze.js printed.
 function runAnalysis(file, tools, onTick, cb) {
   const script = path.join(HERE, 'analyze.js');
   if (!fs.existsSync(script) || !tools.ffmpeg) { cb(new Error('analyze.js or ffmpeg missing')); return; }
@@ -542,7 +589,7 @@ function analyzeAndFinish(filepath, tools, startedAt) {
       finish(filepath, startedAt, 'no analysis');
       return;
     }
-    post('analysis:', JSON.stringify(Object.assign({}, a, { sidecar: undefined })));
+    post('analysis:', JSON.stringify(a));
     maxApi.outlet('info', describeAnalysis(a));
     let finalPath = filepath;
     if (state.tag) {
@@ -551,49 +598,11 @@ function analyzeAndFinish(filepath, tools, startedAt) {
         if (tagged !== filepath) {
           if (fs.existsSync(tagged)) fs.unlinkSync(tagged);
           fs.renameSync(filepath, tagged);
-          // the beat-grid sidecar follows the audio file
-          if (a.sidecar && fs.existsSync(a.sidecar)) { try { fs.renameSync(a.sidecar, tagged + '.ytdrop.json'); } catch (e) { /* ignore */ } }
           finalPath = tagged;
         }
       } catch (e) { post('could not rename:', e.message); }
     }
     finish(finalPath, startedAt, 'analysed in ' + a.elapsed + 's');
-  });
-}
-
-// ---------- "Warp clip": hand the beat grid of a file to lom.js ----------
-
-function sidecarFor(file) {
-  const cands = [file, file.replace(/\//g, '\\'), file.replace(/\\/g, '/')].map((f) => f + '.ytdrop.json');
-  for (const c of cands) if (fs.existsSync(c)) return c;
-  return null;
-}
-
-function sendWarp(id, a) {
-  const w = a && a.warp;
-  if (!w || !w.grid || w.grid.length < 2) { maxApi.outlet('lom', 'fail', 'no usable beat grid for this clip'); return; }
-  const m = meterText(a);
-  let num = 0, den = 0;
-  if (m && !m.endsWith('?')) { const parts = m.split('/'); num = Number(parts[0]); den = Number(parts[1]); }
-  maxApi.outlet('lom', 'begin', id, a.bpm, num, den, a.tempoKind || 'steady', w.quarterPerTatum, w.tatumsPerBar, w.downbeat, w.grid.length);
-  for (let i = 0; i < w.grid.length; i += 200) maxApi.outlet('lom', 'grid', ...w.grid.slice(i, i + 200));
-  maxApi.outlet('lom', 'end');
-}
-
-function warpdata(id, file) {
-  const sc = sidecarFor(file);
-  if (sc) {
-    try { sendWarp(id, JSON.parse(fs.readFileSync(sc, 'utf8'))); return; } catch (e) { post('sidecar unreadable, re-analysing:', e.message); }
-  }
-  if (!fs.existsSync(file)) { maxApi.outlet('lom', 'fail', 'file not found: ' + file); return; }
-  if (state.analyzer) { maxApi.outlet('lom', 'fail', 'an analysis is already running'); return; }
-  status('analysing clip for warp markers ...');
-  runAnalysis(file, getTools(), (secs) => status('analysing clip ... ' + secs + 's'), (err, a) => {
-    if (err) { maxApi.outlet('lom', 'fail', 'analysis failed: ' + err.message); return; }
-    const sc2 = sidecarFor(file);
-    let full = a;
-    if (sc2) { try { full = JSON.parse(fs.readFileSync(sc2, 'utf8')); } catch (e) { /* use a */ } }
-    sendWarp(id, full);
   });
 }
 
@@ -626,10 +635,11 @@ maxApi.addHandlers({
   cancel: () => {
     if (state.analyzer) { killTree(state.analyzer); return; }
     if (!state.proc) { status('nothing to cancel'); return; }
+    state.cancelled = true;
     killTree(state.proc);
   },
-  warpdata: (id, ...rest) => warpdata(String(id), argsToText(rest)),
   analyze: (v) => { state.analyze = !!Number(v); status('key/tempo analysis ' + (state.analyze ? 'on' : 'off')); },
+  trim: (v) => { state.trim = !!Number(v); status('silence removal ' + (state.trim ? 'on' : 'off')); },
   tag: (v) => { state.tag = !!Number(v); status('file name tagging ' + (state.tag ? 'on' : 'off')); },
   drag: () => {
     if (!state.lastFile || !fs.existsSync(state.lastFile)) { status('nothing downloaded yet'); return; }

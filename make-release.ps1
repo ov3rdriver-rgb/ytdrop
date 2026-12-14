@@ -25,7 +25,7 @@ $pkg = Join-Path $root 'YTDrop'
 $js = Join-Path $pkg 'javascript'
 New-Item -ItemType Directory -Force $js | Out-Null
 
-foreach ($f in 'ytdrop.js', 'analyze.js', 'rhythm.js', 'lom.js', 'package.json', 'package-lock.json', 'DragChip.exe', 'DragChip.cs') { Copy-Item (Join-Path $code $f) $js }
+foreach ($f in 'ytdrop.js', 'analyze.js', 'trim.js', 'rhythm.js', 'package.json', 'package-lock.json', 'DragChip.exe', 'DragChip.cs') { Copy-Item (Join-Path $code $f) $js }
 Copy-Item (Join-Path $code 'node_modules') $js -Recurse
 foreach ($f in 'YTDrop.amxd', 'ytdrop.maxpat', 'build.js', 'make-release.ps1', 'README.md', 'TECHNICAL.md', 'THIRD-PARTY.md', 'CHANGELOG.md', 'LICENSE.txt') { Copy-Item (Join-Path $src $f) $pkg }
 
@@ -48,7 +48,17 @@ if ($Install) {
   if (-not $maxDir) { throw "No 'Max 9' or 'Max 8' folder in $docs" }
   $target = Join-Path (Join-Path $maxDir 'Packages') 'YTDrop'
   if ($target -eq $src) { throw 'This is the installed package. Run -Install from a different folder.' }
-  if (Test-Path $target) { [System.IO.Directory]::Delete($target, $true) }
-  Copy-Item $pkg $target -Recurse
+  # Copy over the old version. Do not delete it first: Live keeps DragChip.exe open, and a
+  # delete that stops halfway leaves an incomplete package.
+  foreach ($f in Get-ChildItem $pkg -Recurse -File -Force) {
+    $to = Join-Path $target $f.FullName.Substring($pkg.Length + 1)
+    if ((Test-Path -LiteralPath $to) -and (Get-FileHash -LiteralPath $to).Hash -eq (Get-FileHash -LiteralPath $f.FullName).Hash) { continue }
+    New-Item -ItemType Directory -Force (Split-Path -Parent $to) | Out-Null
+    try { Copy-Item -LiteralPath $f.FullName $to -Force } catch { throw "Cannot replace $to. Close Ableton Live and run this script again." }
+  }
+  # remove files from older versions that are not in this version
+  foreach ($f in Get-ChildItem $target -Recurse -File -Force) {
+    if (-not (Test-Path -LiteralPath (Join-Path $pkg $f.FullName.Substring($target.Length + 1)))) { [System.IO.File]::Delete($f.FullName) }
+  }
   "installed: $target"
 }

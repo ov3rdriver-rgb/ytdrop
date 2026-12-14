@@ -116,10 +116,8 @@ const openBtn = liveButton('openfolder', 'Open folder', 440, 130, [424, 62, 130,
 const revealBtn = liveButton('reveal', 'Reveal file', 440, 160, [424, 90, 130, 22]);
 const cancelBtn = liveButton('cancel', 'Cancel', 440, 190, [424, 118, 130, 22]);
 
-const warpBtn = liveButton('warpclip', 'Warp clip', 440, 220, [424, 146, 130, 20]);
-
 add({
-  id: 'credit', maxclass: 'comment', text: 'YTDrop 1.0  ·  AGPL-3.0', fontsize: 8, textcolor: GREY,
+  id: 'credit', maxclass: 'comment', text: 'YTDrop 1.1  ·  AGPL-3.0', fontsize: 8, textcolor: GREY,
   numinlets: 1, numoutlets: 0, patching_rect: [440, 250, 180, 18],
 });
 
@@ -165,15 +163,9 @@ link(cancelBtn, 0, mCancel, 0); link(mCancel, 0, node, 0);
 link(tileBtn, 0, mDrag, 0); link(mDrag, 0, node, 0);
 
 // node -> displays; "ready" (sent once the script is up) re-sends the format menu
-const route = obj('route', 'route status name seturl ready progress info lom hint', 30, 560, 320, 1, 9, ['', '', '', '', '', '', '', '', '']);
+const route = obj('route', 'route status name seturl ready progress info hint', 30, 560, 290, 1, 8, ['', '', '', '', '', '', '', '']);
 const sHint = obj('shint', 'prepend set', 600, 600, 75, 1, 1, ['']);
-link(route, 7, sHint, 0); link(sHint, 0, tileHint, 0);
-// Live side of "Warp clip": js talks to the Live API, node supplies the beat grid
-const lom = obj('lom', 'js lom.js', 500, 520, 60, 1, 2, ['', '']);
-const mWarp = msg('mwarp', 'warp', 500, 480, 40);
-link(warpBtn, 0, mWarp, 0); link(mWarp, 0, lom, 0);
-link(lom, 0, node, 0);
-link(route, 6, lom, 0);
+link(route, 6, sHint, 0); link(sHint, 0, tileHint, 0);
 const sInfo = obj('sinfo', 'prepend set', 400, 600, 75, 1, 1, ['']);
 link(route, 5, sInfo, 0); link(sInfo, 0, tileInfo, 0);
 const sStatus = obj('sstatus', 'prepend set', 30, 600, 75, 1, 1, ['']);
@@ -182,7 +174,6 @@ const sUrl = obj('surl', 'prepend set', 210, 600, 75, 1, 1, ['']);
 const mZero = msg('mzero', '0', 30, 100, 30);
 link(node, 0, route, 0);
 link(route, 0, sStatus, 0); link(sStatus, 0, status, 0);
-link(lom, 1, sStatus, 0); // lom.js status text -> same status line
 link(route, 1, sName, 0); link(sName, 0, tileName, 0);
 link(route, 2, sUrl, 0); link(sUrl, 0, url, 0);
 link(route, 3, mZero, 0); link(mZero, 0, fmt, 0);
@@ -196,7 +187,7 @@ link(plugin, 0, plugout, 0); link(plugin, 1, plugout, 1);
 
 add({
   id: 'note', maxclass: 'comment', linecount: 6, fontsize: 11,
-  text: 'YTDrop 1.0\nThe device downloads the audio from a link, finds tempo, time signature and key, and lets you drag the file into the set.\nIt needs yt-dlp, FFmpeg and Deno. See README.md.\nKeep all files of the download in one folder with this device.\nDownloads go to User Library/Samples/YTDrop.\nMessages to node.script: folder <path>, analyze 0/1, tag 0/1, update, cancel. See TECHNICAL.md.\nLicense: GNU AGPL v3 or later. See LICENSE.txt.',
+  text: 'YTDrop 1.1\nThe device downloads the audio from a link, finds tempo, time signature and key, and lets you drag the file into the set.\nIt needs yt-dlp, FFmpeg and Deno. See README.md.\nKeep the folder YTDrop in the Packages folder of Max.\nDownloads go to User Library/Samples/YTDrop.\nMessages to node.script: folder <path>, analyze 0/1, tag 0/1, trim 0/1, update, cancel. See TECHNICAL.md.\nLicense: GNU AGPL v3 or later. See LICENSE.txt.',
   numinlets: 1, numoutlets: 0, patching_rect: [30, 630, 620, 90],
 });
 
@@ -230,7 +221,7 @@ const patcher = {
     enablehscroll: 1,
     enablevscroll: 1,
     devicewidth: W,
-    description: 'YTDrop 1.0. Downloads the audio from a YouTube or SoundCloud link, finds tempo, time signature and key, and lets you drag the file into the set.',
+    description: 'YTDrop 1.1. Downloads the audio from a YouTube or SoundCloud link, finds tempo, time signature and key, and lets you drag the file into the set.',
     digest: '',
     tags: '',
     style: '',

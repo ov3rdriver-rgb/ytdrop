@@ -45,7 +45,7 @@
 		"enablehscroll": 1,
 		"enablevscroll": 1,
 		"devicewidth": 560,
-		"description": "YTDrop 1.0. Downloads the audio from a YouTube or SoundCloud link, finds tempo, time signature and key, and lets you drag the file into the set.",
+		"description": "YTDrop 1.1. Downloads the audio from a YouTube or SoundCloud link, finds tempo, time signature and key, and lets you drag the file into the set.",
 		"digest": "",
 		"tags": "",
 		"style": "",
@@ -659,52 +659,9 @@
 			},
 			{
 				"box": {
-					"id": "warpclip",
-					"maxclass": "live.text",
-					"mode": 0,
-					"text": "Warp clip",
-					"fontsize": 10,
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"",
-						""
-					],
-					"parameter_enable": 1,
-					"varname": "warpclip",
-					"patching_rect": [
-						440,
-						220,
-						130,
-						20
-					],
-					"saved_attribute_attributes": {
-						"valueof": {
-							"parameter_longname": "Warp clip",
-							"parameter_shortname": "Warp clip",
-							"parameter_type": 2,
-							"parameter_mmax": 1,
-							"parameter_enum": [
-								"val1",
-								"val2"
-							],
-							"parameter_invisible": 1
-						}
-					},
-					"presentation": 1,
-					"presentation_rect": [
-						424,
-						146,
-						130,
-						20
-					]
-				}
-			},
-			{
-				"box": {
 					"id": "credit",
 					"maxclass": "comment",
-					"text": "YTDrop 1.0  ·  AGPL-3.0",
+					"text": "YTDrop 1.1  ·  AGPL-3.0",
 					"fontsize": 8,
 					"textcolor": [
 						0.7,
@@ -971,17 +928,16 @@
 				"box": {
 					"id": "route",
 					"maxclass": "newobj",
-					"text": "route status name seturl ready progress info lom hint",
+					"text": "route status name seturl ready progress info hint",
 					"patching_rect": [
 						30,
 						560,
-						320,
+						290,
 						22
 					],
 					"numinlets": 1,
-					"numoutlets": 9,
+					"numoutlets": 8,
 					"outlettype": [
-						"",
 						"",
 						"",
 						"",
@@ -1005,43 +961,6 @@
 						22
 					],
 					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "lom",
-					"maxclass": "newobj",
-					"text": "js lom.js",
-					"patching_rect": [
-						500,
-						520,
-						60,
-						22
-					],
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"",
-						""
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "mwarp",
-					"maxclass": "message",
-					"text": "warp",
-					"patching_rect": [
-						500,
-						480,
-						40,
-						22
-					],
-					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [
 						""
@@ -1200,7 +1119,7 @@
 					"maxclass": "comment",
 					"linecount": 6,
 					"fontsize": 11,
-					"text": "YTDrop 1.0\nThe device downloads the audio from a link, finds tempo, time signature and key, and lets you drag the file into the set.\nIt needs yt-dlp, FFmpeg and Deno. See README.md.\nKeep all files of the download in one folder with this device.\nDownloads go to User Library/Samples/YTDrop.\nMessages to node.script: folder <path>, analyze 0/1, tag 0/1, update, cancel. See TECHNICAL.md.\nLicense: GNU AGPL v3 or later. See LICENSE.txt.",
+					"text": "YTDrop 1.1\nThe device downloads the audio from a link, finds tempo, time signature and key, and lets you drag the file into the set.\nIt needs yt-dlp, FFmpeg and Deno. See README.md.\nKeep the folder YTDrop in the Packages folder of Max.\nDownloads go to User Library/Samples/YTDrop.\nMessages to node.script: folder <path>, analyze 0/1, tag 0/1, trim 0/1, update, cancel. See TECHNICAL.md.\nLicense: GNU AGPL v3 or later. See LICENSE.txt.",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [
@@ -1529,7 +1448,7 @@
 				"patchline": {
 					"source": [
 						"route",
-						7
+						6
 					],
 					"destination": [
 						"shint",
@@ -1545,54 +1464,6 @@
 					],
 					"destination": [
 						"tilehint",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"warpclip",
-						0
-					],
-					"destination": [
-						"mwarp",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"mwarp",
-						0
-					],
-					"destination": [
-						"lom",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"lom",
-						0
-					],
-					"destination": [
-						"node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"route",
-						6
-					],
-					"destination": [
-						"lom",
 						0
 					]
 				}
@@ -1653,18 +1524,6 @@
 					],
 					"destination": [
 						"status",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"lom",
-						1
-					],
-					"destination": [
-						"sstatus",
 						0
 					]
 				}

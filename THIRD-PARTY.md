@@ -25,9 +25,8 @@ Note: essentia.js is licensed under the GNU Affero General Public License, versi
 
 | Component     | Use                                             |
 |---------------|-------------------------------------------------|
-| Node for Max  | Runs `ytdrop.js`, `analyze.js`, and `rhythm.js` |
-| Max `js`      | Runs `lom.js`                                   |
+| Node for Max  | Runs `ytdrop.js`, `analyze.js`, `trim.js`, and `rhythm.js` |
 
 ## Written for YTDrop
 
-`ytdrop.js`, `analyze.js`, `rhythm.js`, `lom.js`, `build.js`, `DragChip.cs`, `DragChip.exe`, and `YTDrop.amxd` were written for YTDrop. They are licensed under the GNU Affero General Public License, version 3 or later. See `LICENSE.txt`.
+`ytdrop.js`, `analyze.js`, `trim.js`, `rhythm.js`, `build.js`, `DragChip.cs`, `DragChip.exe`, and `YTDrop.amxd` were written for YTDrop. They are licensed under the GNU Affero General Public License, version 3 or later. See `LICENSE.txt`.

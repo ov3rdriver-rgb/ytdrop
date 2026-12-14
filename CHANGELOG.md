@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1
+
+- The device removes the silence at the start of each download.
+- CANCEL now shows `cancelled` and not `failed`.
+- WARP CLIP is removed.
+- The device does not write `.ytdrop.json` files. You can delete the files from version 1.0.
+
 ## 1.0
 
 First release.

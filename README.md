@@ -1,4 +1,4 @@
-# YTDrop 1.0 — User Manual
+# YTDrop 1.1 — User Manual
 
 ## Get YTDrop
 
@@ -20,9 +20,9 @@ YTDrop is a Max for Live device for Ableton Live on Windows and macOS.
 
 - It downloads the audio from a YouTube link or a SoundCloud link.
 - It finds the tempo (BPM), the time signature, and the key of the audio.
+- It removes the silence at the start of the audio.
 - It tells you if the tempo is not constant.
 - On Windows, it shows a small orange chip. You drag the chip into your set to put the audio on a track.
-- It can set the warp markers and the time signature of a clip in Live.
 
 Note: The device does not change the audio of the track it is on.
 
@@ -44,8 +44,8 @@ The download contains one folder with the name `YTDrop`.
 | `javascript`                | The folder with the scripts and the helper program.              |
 | `javascript/ytdrop.js`      | The script that downloads the audio.                            |
 | `javascript/analyze.js`     | The script that finds the key and the tempo.                     |
+| `javascript/trim.js`        | The script that removes the silence at the start.                |
 | `javascript/rhythm.js`      | The script that finds the time signature and tempo changes.      |
-| `javascript/lom.js`         | The script that sets warp markers in Live.                       |
 | `javascript/node_modules`   | The audio analysis library.                                      |
 | `javascript/package.json`   | The list of libraries. Do not delete it.                         |
 | `javascript/package-lock.json` | The exact versions of the libraries.                          |
@@ -211,28 +211,7 @@ The chip closes after the drop. The chip also closes after 25 seconds, or when y
 
 Alternative: Click the large box in the device. The file shows in Finder. Drag the file from Finder into Live.
 
-## 9. Warp the clip in Live (optional)
-
-The device can set the warp markers and the time signature of a clip in Live. Then the clip plays in time with your set, also when the tempo of the recording changes.
-
-1. Put the audio in your set (section 8).
-2. Click the clip in Live. The clip shows in the Clip View at the bottom of the window.
-3. In the device, click WARP CLIP.
-4. Wait. The status line shows `warped: ... markers` when the operation is complete.
-
-| Tempo of the recording  | What the device does                                          |
-|-------------------------|---------------------------------------------------------------|
-| Constant                | Sets two warp markers. The first beat of a bar is at 1.1.1.   |
-| Changes a small amount  | Sets one warp marker at the start of each bar.                |
-| Changes much, or free   | Sets one warp marker on each beat.                            |
-
-The device also sets the time signature of the clip, if it found the time signature.
-
-Note: WARP CLIP operates on each audio clip in your set, not only on clips from this device. For other clips, the analysis takes 2 to 20 seconds.
-
-CAUTION: WARP CLIP replaces the warp markers that are in the clip. If the result is not correct, press CTRL+Z in Live.
-
-## 10. Options
+## 9. Options
 
 **Format.** The menu at the left has four formats. Live can import all of them.
 
@@ -253,6 +232,12 @@ CAUTION: WARP CLIP replaces the warp markers that are in the clip. If the result
 
 Note: Leave the CLIP box empty to download the full audio.
 
+**Silence at the start.** Many files have a short silence at the start. The device removes it, so that the audio starts immediately.
+
+- If you type a start time in the CLIP box, the device does not remove silence. The audio starts at the time that you typed.
+- If the silence is longer than 60 seconds, the device does not remove it.
+- The MP3 format adds a very short silence of its own. Some programs do not remove it. For an accurate start, use wav or flac.
+
 **Buttons at the right.**
 
 | Button      | Function                                                  |
@@ -260,9 +245,8 @@ Note: Leave the CLIP box empty to download the full audio.
 | OPEN FOLDER | Opens the download folder in Windows Explorer.            |
 | REVEAL FILE | Shows the last downloaded file in Windows Explorer.       |
 | CANCEL      | Stops the download that is in progress.                   |
-| WARP CLIP   | Sets the warp markers of the selected clip (section 9).   |
 
-## 11. Where the audio files are
+## 10. Where the audio files are
 
 The device puts all files in the folder `Samples/YTDrop` of your User Library. The device reads the location of the User Library from the settings of Live. The default locations are:
 
@@ -273,9 +257,7 @@ The device puts all files in the folder `Samples/YTDrop` of your User Library. T
 
 The files also show in the browser of Live, under User Library > Samples > YTDrop. You can drag a file from the browser of Live if you do not want to use the chip.
 
-Next to each audio file there is a small file with the same name and the extension `.ytdrop.json`. It contains the analysis results. WARP CLIP uses this file. You can delete it. Then WARP CLIP does the analysis again.
-
-## 12. If the device does not operate correctly
+## 11. If the device does not operate correctly
 
 | What you see                                      | Cause                                                        | What to do                                                                 |
 |---------------------------------------------------|--------------------------------------------------------------|----------------------------------------------------------------------------|
@@ -288,17 +270,15 @@ Next to each audio file there is a small file with the same name and the extensi
 | The chip does not show when you click the box (macOS) | The chip is not available on macOS.                    | Drag the file from the browser of Live (section 8.2).                      |
 | `nothing downloaded yet`                          | No download is complete.                                     | Do section 6 first.                                                        |
 | `key/tempo analysis failed`                       | The folder `node_modules` is not in the folder `javascript`. | Do section 5.1 again. The audio file is complete and you can use it. |
-| WARP CLIP shows `click a clip first`              | No clip shows in the Clip View of Live.                      | Click the clip in Live. Then click WARP CLIP.                              |
-| WARP CLIP shows `only works inside Live`          | The device is open in Max, not in Live.                      | Use the device in Live.                                                    |
 
 If a problem continues, open the Max editor of the device (the button at the top right of the device) and look at the Max Console. It shows the messages of the scripts.
 
-## 13. License
+## 12. License
 
 YTDrop is free software under the GNU Affero General Public License, version 3 or later. You can use it, change it, and give it to others under the conditions of that license. The full text is in `LICENSE.txt`. The download contains all source code.
 
 YTDrop comes without warranty.
 
-## 14. Legal note
+## 13. Legal note
 
 Make sure that you have permission to use the audio that you download. The terms of service of YouTube do not permit downloads. You are responsible for how you use the audio.

@@ -16,7 +16,6 @@
 
 const { spawnSync } = require('child_process');
 const path = require('path');
-const fs = require('fs');
 
 const file = process.argv[2];
 const ffmpeg = process.argv[3] || 'ffmpeg';
@@ -85,16 +84,12 @@ if (alt && !agree && rhythm.confidence < 1.5) { bpm = alt; bpmAlt = rhythm.bpm; 
 let rh = null;
 try { rh = require(path.join(__dirname, 'rhythm.js')).analyzeRhythm(audio, bpm); } catch (e) { rh = null; }
 let tempoKind = 'steady', bpmLo = null, bpmHi = null, meter = null, meterConfidence = 0, feel = 'straight';
-let warp = null; // for "Warp clip": grid of tatum times (s), downbeat index, quarter notes per tatum, tatums per bar
 if (rh && rh.tempo.kind !== 'unknown') {
   tempoKind = rh.tempo.kind;
   const q = rh.meter && rh.meter.confidence >= 0.35 ? rh.meter.quarterFactor : 1;
   bpm = rh.tempo.median * q; bpmLo = rh.tempo.lo * q; bpmHi = rh.tempo.hi * q;
   if (rh.meter) {
     meter = rh.meter.label; meterConfidence = rh.meter.confidence;
-    warp = { grid: rh.meter.grid, downbeat: rh.meter.downbeat, quarterPerTatum: rh.meter.quarterPerTatum, tatumsPerBar: rh.meter.tatumsPerBar, gridPerBeat: rh.meter.gridPerBeat };
-  } else if (rh.beats.length > 2) {
-    warp = { grid: rh.beats, downbeat: 0, quarterPerTatum: 1, tatumsPerBar: 4, gridPerBeat: 1 };
   }
   feel = rh.feel;
 }
@@ -117,7 +112,4 @@ const result = {
   camelot,
   seconds: Math.round(audio.length / 44100 * 10) / 10,
 };
-// sidecar next to the audio: everything above plus the beat grid, read later by "Warp clip"
-const sidecar = file + '.ytdrop.json';
-try { fs.writeFileSync(sidecar, JSON.stringify(Object.assign({ version: 1, file: path.basename(file), warp }, result))); result.sidecar = sidecar; } catch (e) { result.sidecarError = e.message; }
 process.stdout.write(JSON.stringify(result) + '\n');
